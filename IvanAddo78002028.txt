@@ -1,0 +1,196 @@
+Name: Ivan Nii Armah Addo
+ID: 78002028
+Cohort C
+
+Creating tables of Project Schema:
+Employee table:
+create table employee (empNo int primary key not null, fName varchar(30) not null, lName varchar(30) not null, address varchar(100), DOB date, sex varchar(10) check (sex in ('Male', 'Female')), position varchar(20) check (position in ('Manager', 'Team Leader', 'Analyst', 'Software Developer')), deptNo int);
+
+alter table employee add foreign key (deptNo) references department(deptNo);
++----------+--------------+------+-----+---------+-------+
+| Field    | Type         | Null | Key | Default | Extra |
++----------+--------------+------+-----+---------+-------+
+| empNo    | int(11)      | NO   | PRI | NULL    |       |
+| fName    | varchar(30)  | NO   |     | NULL    |       |
+| lName    | varchar(30)  | NO   |     | NULL    |       |
+| address  | varchar(100) | YES  |     | NULL    |       |
+| DOB      | date         | YES  |     | NULL    |       |
+| sex      | varchar(10)  | YES  |     | NULL    |       |
+| position | varchar(20)  | YES  |     | NULL    |       |
+| deptNo   | int(11)      | YES  | MUL | NULL    |       |
++----------+--------------+------+-----+---------+-------+
+
+Department table:
+create table department(deptNo int primary key not null, deptName varchar(80) not null, mgrEmpNo int, foreign key (mgrEmpNo) references employee(empNo));
++----------+-------------+------+-----+---------+-------+
+| Field    | Type        | Null | Key | Default | Extra |
++----------+-------------+------+-----+---------+-------+
+| deptNo   | int(11)     | NO   | PRI | NULL    |       |
+| deptName | varchar(80) | NO   |     | NULL    |       |
+| mgrEmpNo | int(11)     | YES  | MUL | NULL    |       |
++----------+-------------+------+-----+---------+-------+
+
+Project Table:
+create table project(projNo int primary key not null, projName varchar(100) not null, deptNo int, foreign key (deptNo) references department (deptNo));
++----------+--------------+------+-----+---------+-------+
+| Field    | Type         | Null | Key | Default | Extra |
++----------+--------------+------+-----+---------+-------+
+| projNo   | int(11)      | NO   | PRI | NULL    |       |
+| projName | varchar(100) | NO   |     | NULL    |       |
+| deptNo   | int(11)      | YES  | MUL | NULL    |       |
++----------+--------------+------+-----+---------+-------+
+
+WorksOn table:
+create table worksOn(empNo int not null, projNo int not null, dateWorked date not null, hoursWorked int check(hoursWorked between 0 and 40), primary key (empNo, projNo, dateWorked), foreign key (empNo) references employee(empNo), foreign key (projNo) references project(projNo));
++-------------+---------+------+-----+---------+-------+
+| Field       | Type    | Null | Key | Default | Extra |
++-------------+---------+------+-----+---------+-------+
+| empNo       | int(11) | NO   | PRI | NULL    |       |
+| projNo      | int(11) | NO   | PRI | NULL    |       |
+| dateWorked  | date    | NO   | PRI | NULL    |       |
+| hoursWorked | int(11) | YES  |     | NULL    |       |
++-------------+---------+------+-----+---------+-------+
+
+
+7.25
+create view female_managed_projects as
+    -> select p.projNo, p.projName, p.deptNo
+    -> from project p, department d, employee e
+    -> where p.deptNo = d.deptNo
+    -> and d.mgrEmpNo = e.empNo
+    -> and e.sex = 'Female'
+    -> order by p.projNo;
++--------+---------------------+--------+
+| projNo | projName            | deptNo |
++--------+---------------------+--------+
+|    101 | Bridge Construction |      1 |
+|    102 | Mobile App          |      2 |
+|    103 | Data Pipeline       |      3 |
+|    105 | AI Research         |      5 |
+|    106 | Web Portal          |      2 |
+|    107 | Cloud Migration     |      1 |
+|    109 | Database Redesign   |      3 |
+|    110 | IoT System          |      5 |
++--------+---------------------+--------+
+
+7.26
+create view employee_and_project as
+    -> select e.empNo, e.fName, e.lName, p.projName, w.hoursWorked
+    -> from employee e, project p, worksOn w
+    -> where e.empNo = w.empNo
+    -> and p.projNo = w.projNo;
++-------+--------+----------+---------------------+-------------+
+| empNo | fName  | lName    | projName            | hoursWorked |
++-------+--------+----------+---------------------+-------------+
+|     1 | Ama    | Owusu    | Bridge Construction |           8 |
+|     1 | Ama    | Owusu    | Cloud Migration     |           6 |
+|     2 | Kofi   | Mensah   | Bridge Construction |           7 |
+|     2 | Kofi   | Mensah   | Cloud Migration     |           6 |
+|     3 | Abena  | Asante   | Mobile App          |           5 |
+|     4 | Kwame  | Boateng  | Mobile App          |           8 |
+|     5 | Akosua | Darko    | Data Pipeline       |           4 |
+|     6 | Yaw    | Appiah   | Network Setup       |           9 |
+|     7 | Efua   | Tetteh   | AI Research         |           6 |
+|     8 | Nana   | Adjei    | Database Redesign   |           7 |
+|     9 | Serwa  | Amponsah | IoT System          |           5 |
+|    10 | Fiifi  | Quaye    | Security Audit      |           8 |
++-------+--------+----------+---------------------+-------------+
+
+7.27
+create view empproject(empNo, projNo, totalHours) as
+    -> select w.empNo, w.projNo, sum(hoursWorked)
+    -> from employee e, project p, worksOn w
+    -> where e.empNo = w.empNo
+    -> and p.projNo = w.projNo
+    -> group by w.empNo, w.projNo;
+
+a) select * from empproject2;
++-------+--------+------------+
+| empNo | projNo | totalHours |
++-------+--------+------------+
+|     1 |    101 |          8 |
+|     1 |    107 |          6 |
+|     2 |    101 |          7 |
+|     2 |    107 |          6 |
+|     3 |    102 |          5 |
+|     4 |    102 |          8 |
+|     5 |    103 |          4 |
+|     6 |    104 |          9 |
+|     7 |    105 |          6 |
+|     8 |    109 |          7 |
+|     9 |    110 |          5 |
+|    10 |    108 |          8 |
++-------+--------+------------+
+b) select projNo from empproject2 where projNo = 'SCCS';
+
+c) select count(projNo) from empproject2 where empNo = 'E1';
+d) select empNo, totalHours from empproject2 group by empNo;
++-------+------------+
+| empNo | totalHours |
++-------+------------+
+|     1 |          8 |
+|     2 |          7 |
+|     3 |          5 |
+|     4 |          8 |
+|     5 |          4 |
+|     6 |          9 |
+|     7 |          6 |
+|     8 |          7 |
+|     9 |          5 |
+|    10 |          8 |
++-------+------------+
+
+7.28
+create table part (partNo int not null, contract varchar(50) not null, partCost decimal(10,2), primary key (partNo, contract));
++----------+---------------+------+-----+---------+-------+
+| Field    | Type          | Null | Key | Default | Extra |
++----------+---------------+------+-----+---------+-------+
+| partNo   | int(11)       | NO   | PRI | NULL    |       |
+| contract | varchar(50)   | NO   | PRI | NULL    |       |
+| partCost | decimal(10,2) | YES  |     | NULL    |       |
++----------+---------------+------+-----+---------+-------+
+create view expensiveparts (partNo) as
+    -> select distinct partNo from part where partCost > 1000;
++--------+
+| partNo |
++--------+
+|      1 |
+|      3 |
+|      5 |
++--------+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
